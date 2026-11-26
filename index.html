@@ -31,7 +31,6 @@
 <div class="pr-results-head"><h2>Explore the Radar</h2><span id="pr-count"></span></div><div id="pr-grid" class="pr-grid"></div>
 <footer class="pr-foot"><strong>Know something we should?</strong> Piping Radar covers piping and genuinely relevant traditional-music opportunities worldwide. Always confirm final details, availability and eligibility with the organiser before travelling or applying.</footer></section>
 <script>
-
 (function(){
 var FEED="https://docs.google.com/spreadsheets/d/e/2PACX-1vRJHKdXwm0-oEwDXZwE_hL0pjH0HJj6wsh85HHejnVwE1qq5encTSb67t8mjN_9rkEq_sO-09hDredm/pub?gid=31382219&single=true&output=csv";
 var listings=[];
@@ -39,8 +38,8 @@ var cats=["All","Gigs","Events","Competitions","Jobs","Funding","Learning","Oppo
 var today=new Date();today.setHours(12,0,0,0);
 var state={cat:"All",newOnly:false,closingOnly:false,query:""};
 function el(id){return document.getElementById(id)}
-function esc(s){return String(s==null?"":s).replace(/[&<>\"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function parse(s){if(!s)return null;var d=new Date(String(s).trim()+"T12:00:00");return isNaN(d)?null:d}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function parse(s){if(!s)return null;var v=String(s).trim();if(!v||v==="0"||/^1899-12-30/.test(v))return null;var d=new Date(v+"T12:00:00");return isNaN(d)?null:d}
 function days(a,b){var d=typeof b==="string"?parse(b):b;if(!a||!d)return 999999;return Math.ceil((d-a)/86400000)}
 function fmt(s){var d=parse(s);return d?d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):""}
 function splitCSV(text){var rows=[],row=[],cell="",q=false;for(var i=0;i<text.length;i++){var c=text[i],n=text[i+1];if(q){if(c==='"'&&n==='"'){cell+='"';i++}else if(c==='"'){q=false}else{cell+=c}}else{if(c==='"'){q=true}else if(c===','){row.push(cell);cell=""}else if(c==='\n'){row.push(cell.replace(/\r$/,"") );rows.push(row);row=[];cell=""}else{cell+=c}}}if(cell.length||row.length){row.push(cell.replace(/\r$/,"") );rows.push(row)}return rows}
@@ -50,7 +49,7 @@ function mapRow(r){
  var tags=val(r,17)?val(r,17).split(/\s*,\s*/).filter(Boolean):[];
  var pipes=val(r,10)?val(r,10).split(/\s*,\s*/).filter(Boolean):[];
  var comp=[];if(val(r,11))comp.push(val(r,11));if(val(r,12))comp.push(val(r,12));if(yes(val(r,13)))comp.push("Solo piping");if(yes(val(r,14)))comp.push("Pipe band");if(yes(val(r,15)))comp.push("Highland Games");
- return {id:val(r,0),title:val(r,1),category:val(r,2),subtype:val(r,3),date:val(r,4),end:val(r,5),deadline:val(r,6),opens:val(r,7),location:val(r,8),region:val(r,9),pipes:pipes,competitionType:val(r,11),level:val(r,12),solo:yes(val(r,13)),band:yes(val(r,14)),games:yes(val(r,15)),desc:val(r,16),tags:tags.concat(comp).filter(function(x,i,a){return x&&a.indexOf(x)===i}),source:val(r,18),url:val(r,19),action:val(r,20)||"Details",added:val(r,21),verified:val(r,22)}
+ return {id:val(r,0),title:val(r,1),category:val(r,2),subtype:val(r,3),date:val(r,4),end:val(r,5),deadline:parse(val(r,6))?val(r,6):"",opens:val(r,7),location:val(r,8),region:val(r,9),pipes:pipes,competitionType:val(r,11),level:val(r,12),solo:yes(val(r,13)),band:yes(val(r,14)),games:yes(val(r,15)),desc:val(r,16),tags:tags.concat(comp).filter(function(x,i,a){return x&&a.indexOf(x)===i}),source:val(r,18),url:val(r,19),action:val(r,20)||"Details",added:val(r,21),verified:val(r,22)}
 }
 function isOngoing(x){return !x.date || /^2099-/.test(x.date)}
 function isNew(x){var d=parse(x.added);return d&&d<=today&&days(d,today)<=7}
@@ -94,7 +93,7 @@ function render(){
  el("pr-grid").innerHTML=a.length?a.map(function(x){
   var b=[];if(isNew(x))b.push('<span class="pr-badge new">NEW</span>');if(isClosing(x))b.push('<span class="pr-badge closing">CLOSING SOON</span>');else if(deadlineClosed(x)&&["Competitions","Events","Learning"].indexOf(x.category)>=0)b.push('<span class="pr-badge closed">ENTRY CLOSED</span>');if(x.opens&&parse(x.opens)>=today&&days(today,x.opens)<=90)b.push('<span class="pr-badge">OPENS '+esc(fmt(x.opens))+'</span>');
   var when=isOngoing(x)?"Open / ongoing":fmt(x.date)+(x.end?" – "+fmt(x.end):"");
-  var deadline=x.deadline?'<div class="pr-deadline">'+(deadlineClosed(x)?'Entry/application deadline was: ':'Deadline: ')+esc(fmt(x.deadline))+'</div>':'';
+  var deadline=parse(x.deadline)?'<div class="pr-deadline">'+(deadlineClosed(x)?'Entry/application deadline was: ':'Deadline: ')+esc(fmt(x.deadline))+'</div>':'';
   var tags=x.tags.map(function(t){return '<span class="pr-tag">'+esc(t)+'</span>'}).join("");
   var source=x.source?'<div class="pr-source">Source: '+esc(x.source)+(x.verified?' · checked '+esc(fmt(x.verified)):'')+'</div>':'';
   var link=x.url?'<a class="pr-action" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.action)+' →</a>':'';
@@ -111,8 +110,7 @@ el("pr-reset").onclick=function(){state={cat:"All",newOnly:false,closingOnly:fal
 el("pr-grid").innerHTML='<div class="pr-status">Loading the latest Piping Radar listings…</div>';
 fetch(FEED,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(function(text){var rows=splitCSV(text);if(rows.length<2)throw new Error("No listing rows received");listings=rows.slice(1).filter(function(r){return val(r,0)}).map(mapRow);rebuildControls();state={cat:"All",newOnly:false,closingOnly:false,query:""};el("radar-search-v6").value="";["pr-region","pr-date","pr-pipe"].forEach(function(id){el(id).value=""});el("pr-sort").value="soonest";render()}).catch(function(err){el("pr-count").textContent="Feed unavailable";el("pr-grid").innerHTML='<div class="pr-empty"><strong>Radar feed could not be loaded.</strong><br>Please refresh the page in a moment.<br><small>'+esc(err.message)+'</small></div>'});
 })();
-
 </script>
-
 </body>
 </html>
+
